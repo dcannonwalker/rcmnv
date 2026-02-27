@@ -1,0 +1,37 @@
+---
+title: "RCMNV data check"
+format: 
+  html:
+    self-contained: true
+# format: revealjs
+df-print: paged
+knitr:
+    opts_knit: 
+      root.dir: "~/rcmnv"
+    opts_chunk: 
+      echo: false
+      output: true
+editor_options: 
+  chunk_output_type: console
+---
+
+## Library Sizes
+
+These plots show comparisons of raw count column sums for RNA and RPF samples.
+On average, the RPF samples do appear to have larger total library size. 
+
+When comparing the RPF and RNA libraries from the same biological sample (i.e. same treatment, timepoint, and replicate), the same pattern holds - generally, the total library size is larger for the RPF sample. 
+
+```{r lib sizes}
+readRDS("data/plt.rds")
+readRDS("data/plt2.rds")
+```
+
+## Particular gene names
+
+I pulled some gene names from Figure 4B that appear to have RNA lfc set to 0.
+I was only able to match a couple gene names to gene ids from the counts table, and I'm not sure the result it useful. Below is a table of the RNA counts for the selected genes. Gene 'CML43' does have very low counts, but the others don't.
+
+```{r table}
+readRDS("data/tbl.rds")
+```

@@ -1,0 +1,148 @@
+---
+title: "Comparing fresh DESeq fit to Supplemental File S6"
+format: 
+  html:
+    self-contained: true
+# format: revealjs
+df-print: paged
+knitr:
+    opts_knit: 
+      root.dir: "~/rcmnv"
+    opts_chunk: 
+      echo: false
+      output: true
+editor_options: 
+  chunk_output_type: console
+---
+```{r setup 1}
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(ggplot2)
+})
+s6 <- readRDS("data/s6.rds")
+dpi5 <- readRDS("data/dpi5.rds")
+dpi8 <- readRDS("data/dpi8.rds")
+```
+
+```{r setup 2}
+preparation <- factor(rep(c("rpf", "rna"), each = 18))
+treatment <- rep(factor(rep(c(rep("mock", 4), rep("infected", 5)), 2)), 2)
+sample <- factor(rep(1:9, 4))
+timepoint <- factor(rep(rep(c("dpi5", "dpi8"), each = 9), 2))
+
+samples <- data.frame(preparation = preparation, treatment = treatment, sample = sample, timepoint = timepoint) %>%
+  mutate(id = row_number(),
+         sample_name = paste(preparation, treatment, timepoint, sample, sep = "_"))
+
+s2u_dpi5 <- samples %>%
+  filter(preparation == "rna" & timepoint == "dpi5") 
+
+s2u_dpi8 <- samples %>%
+  filter(preparation == "rna" & timepoint == "dpi8") 
+```
+
+I fit DESeq2 to the RNA samples from each timepoint separately, with treatment
+as the only factor. So, for 5 DPI, I used these samples:
+
+```{r}
+s2u_dpi5
+```
+
+and the design was simply:
+
+```{r}
+print(formula(~ treatment))
+```
+
+To make a comparison, I joined each results table to the corresponding
+table from Supplemental file S6 by Gene ID.
+
+## 5 DPI
+
+```{r}
+tt5 <- left_join(s6$dpi5, 
+          dpi5$resdf, by = c("Geneid" = "row"))
+```
+
+For 5 DPI, here are the genes that had RNA l2fc set to 0:
+
+```{r dpi5}
+# tt5 %>%
+#   select(Geneid, RNA.Log2FC, RNA_signficant, NAtoZero, `Gene symbol`, log2FoldChange, pvalue, padj) %>%
+#   filter(RNA.Log2FC == 0)
+l2fc_comp <- tt5 %>%
+  select(`Gene symbol`, Geneid, RNA.Log2FC, log2FoldChange) %>%
+  dplyr::rename(from_s6 = RNA.Log2FC, from_deseq = log2FoldChange) %>%
+  mutate(from_deseq = -from_deseq)
+l2fc_comp %>%
+  filter(from_s6 == 0)
+```
+
+Here's a comparison of l2fc estimates from my run of DESeq2 to 
+the values from the table:
+
+```{r}
+l2fc_comp
+l2fc_comp %>%
+  ggplot(aes(from_s6, from_deseq)) +
+  geom_point() +
+  theme_minimal() +
+  geom_abline(intercept = 0, slope = 1, color = "red")
+```
+
+Estimated log2fc are similar and closely related, but I also think it's clear there's some
+difference in how the analyses were conducted. Besides the 4 values set to 0, there are 2 additional genes 
+with very different estimated l2fc. 
+
+Here are the raw counts for the genes that had l2fc set to 0:
+
+```{r}
+id <- l2fc_comp %>%
+  filter(from_s6 == 0) %>%
+  pull(Geneid)
+temp <- DESeq2::counts(dpi5$dds)
+temp[id, ]
+```
+
+## 8 DPI
+
+```{r}
+tt8 <- left_join(s6$dpi8, 
+          dpi8$resdf, by = c("Geneid" = "row"))
+```
+
+For 8 DPI, here are the genes that had RNA l2fc set to 0:
+
+```{r dpi8}
+# tt5 %>%
+#   select(Geneid, RNA.Log2FC, RNA_signficant, NAtoZero, `Gene symbol`, log2FoldChange, pvalue, padj) %>%
+#   filter(RNA.Log2FC == 0)
+l2fc_comp <- tt8 %>%
+  select(`Gene symbol`, Geneid, RNA.Log2FC, log2FoldChange) %>%
+  dplyr::rename(from_s6 = RNA.Log2FC, from_deseq = log2FoldChange) %>%
+  mutate(from_deseq = -from_deseq)
+l2fc_comp %>%
+  filter(from_s6 == 0)
+```
+
+Here's a comparison of l2fc estimates from my run of DESeq2 to 
+the values from the table:
+
+```{r}
+l2fc_comp
+l2fc_comp %>%
+  ggplot(aes(from_s6, from_deseq)) +
+  geom_point() +
+  theme_minimal() +
+  geom_abline(intercept = 0, slope = 1, color = "red")
+```
+
+Here are the raw counts for the genes that had l2fc set to 0:
+
+```{r}
+id <- l2fc_comp %>%
+  filter(from_s6 == 0) %>%
+  pull(Geneid)
+temp <- DESeq2::counts(dpi8$dds)
+temp[id, ]
+```
